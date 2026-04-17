@@ -816,23 +816,42 @@ function getChristianTier(score) {
     };
 }
 
-function estimatePopulation(score) {
-    const total = 5100000;
-    if (score <= 20) return Math.round(total * 0.18);
-    if (score <= 40) return Math.round(total * 0.30);
-    if (score <= 60) return Math.round(total * 0.30);
-    if (score <= 80) return Math.round(total * 0.17);
-    return Math.round(total * 0.05);
+// ── Percentile calculation ──
+// Uses a cumulative distribution: lower score = you're worse than more people
+// The percentile tells you: "Estás melhor que X% dos homens"
+function getPercentile(score) {
+    // Approximate cumulative distribution (normal bell curve skewed left)
+    // Most men cluster in the 30-50 range
+    if (score <= 0) return 0;
+    if (score >= 100) return 99;
+    
+    // Piecewise linear approximation of the CDF
+    // 0-20: bottom 18% → percentile 0-18
+    // 21-40: next 30% → percentile 18-48
+    // 41-60: next 30% → percentile 48-78
+    // 61-80: next 17% → percentile 78-95
+    // 81-100: top 5% → percentile 95-99
+    if (score <= 20) return Math.round((score / 20) * 18);
+    if (score <= 40) return Math.round(18 + ((score - 20) / 20) * 30);
+    if (score <= 60) return Math.round(48 + ((score - 40) / 20) * 30);
+    if (score <= 80) return Math.round(78 + ((score - 60) / 20) * 17);
+    return Math.round(95 + ((score - 80) / 20) * 4);
 }
 
-function estimateChristianPopulation(score) {
-    // ~80% of Portugal is nominally Catholic, ~15-20% practising
-    const total = 1000000; // ~1M practising Christian men estimate
-    if (score <= 20) return Math.round(total * 0.25);
-    if (score <= 40) return Math.round(total * 0.30);
-    if (score <= 60) return Math.round(total * 0.25);
-    if (score <= 80) return Math.round(total * 0.15);
-    return Math.round(total * 0.05);
+function getChristianPercentile(score) {
+    if (score <= 0) return 0;
+    if (score >= 100) return 99;
+    
+    // 0-20: bottom 25%
+    // 21-40: next 30%
+    // 41-60: next 25%
+    // 61-80: next 15%
+    // 81-100: top 5%
+    if (score <= 20) return Math.round((score / 20) * 25);
+    if (score <= 40) return Math.round(25 + ((score - 20) / 20) * 30);
+    if (score <= 60) return Math.round(55 + ((score - 40) / 20) * 25);
+    if (score <= 80) return Math.round(80 + ((score - 60) / 20) * 15);
+    return Math.round(95 + ((score - 80) / 20) * 4);
 }
 
 function formatNumber(n) {
@@ -846,10 +865,9 @@ function renderResults() {
     const isChristian = currentMode === "christian";
     const { score, positives, negatives, age } = isChristian ? computeChristianResults() : computeNormalResults();
     const tier = isChristian ? getChristianTier(score) : getNormalTier(score);
-    const pop = isChristian ? estimateChristianPopulation(score) : estimatePopulation(score);
-    const popLabel = isChristian
-        ? "homens cristãos praticantes em Portugal na mesma categoria"
-        : "homens em Portugal estão na mesma categoria que tu";
+    const percentile = isChristian ? getChristianPercentile(score) : getPercentile(score);
+    const totalPop = isChristian ? 1000000 : 5100000;
+    const popType = isChristian ? "homens cristãos praticantes" : "homens portugueses";
 
     let html = `<div class="result-header ${tier.class}">
         <div class="result-tier-icon">${tier.icon}</div>
@@ -865,9 +883,11 @@ function renderResults() {
         <div class="stat-bar-value" style="color:${tier.color}">${score}/100</div>
     </div>`;
 
-    html += `<div class="population-card">
-        <div class="population-number">~${formatNumber(pop)}</div>
-        <div class="population-label">${popLabel}</div>
+    // Percentile card — "Estás melhor que X% dos homens"
+    html += `<div class="population-card percentile-card">
+        <div class="population-number" style="color:${tier.color}">${percentile}%</div>
+        <div class="population-label">Estás melhor que <strong>${percentile}%</strong> dos ${popType}</div>
+        <div class="population-sub">Apenas <strong>${100 - percentile}%</strong> estão à tua frente (~${formatNumber(Math.round(totalPop * (100 - percentile) / 100))} homens)</div>
     </div>`;
 
     if (positives.length > 0) {
@@ -884,31 +904,48 @@ function renderResults() {
         </div>`;
     }
 
-    // Tier breakdown
+    // Tier breakdown — cumulative (pyramid: more people at bottom, fewer at top)
     if (isChristian) {
         const t = 1000000;
+        // Cumulative from bottom: 25%, 25+30=55%, 55+25=80%, 80+15=95%, 95+5=100%
+        const tiers = [
+            { icon: "💀", name: "Ovelha Perdida", range: "0-20", pct: 25, cumPct: 25 },
+            { icon: "🌡️", name: "Morno", range: "21-40", pct: 30, cumPct: 55 },
+            { icon: "🌱", name: "Fiel em Crescimento", range: "41-60", pct: 25, cumPct: 80 },
+            { icon: "📖", name: "Discípulo", range: "61-80", pct: 15, cumPct: 95 },
+            { icon: "👑", name: "Servo Fiel", range: "81-100", pct: 5, cumPct: 100 }
+        ];
         html += `<div class="result-card">
             <h3>📊 Todas as Categorias (Cristão)</h3>
-            <ul>
-                <li><span>🐑</span> <strong>Ovelha Perdida</strong> (0-20) — ~${formatNumber(Math.round(t * 0.25))}</li>
-                <li><span>🌡️</span> <strong>Morno</strong> (21-40) — ~${formatNumber(Math.round(t * 0.30))}</li>
-                <li><span>🌱</span> <strong>Fiel em Crescimento</strong> (41-60) — ~${formatNumber(Math.round(t * 0.25))}</li>
-                <li><span>📖</span> <strong>Discípulo</strong> (61-80) — ~${formatNumber(Math.round(t * 0.15))}</li>
-                <li><span>👑</span> <strong>Servo Fiel</strong> (81-100) — ~${formatNumber(Math.round(t * 0.05))}</li>
-            </ul>
-        </div>`;
+            <ul>`;
+        tiers.forEach(tr => {
+            const isActive = tier.name === tr.name;
+            const count = Math.round(t * tr.pct / 100);
+            // Cumulative: "top X%" means 100 - cumPct of people who started below + this tier
+            const topPct = 100 - tr.cumPct + tr.pct;
+            html += `<li class="${isActive ? 'tier-active' : ''}"><span>${tr.icon}</span> <strong>${tr.name}</strong> (${tr.range}) — ~${formatNumber(count)} homens — top ${topPct}%${isActive ? ' ← TU' : ''}</li>`;
+        });
+        html += `</ul></div>`;
     } else {
         const t = 5100000;
+        // Cumulative: 18%, 18+30=48%, 48+30=78%, 78+17=95%, 95+5=100%
+        const tiers = [
+            { icon: "💀", name: "Modo Sobrevivência", range: "0-20", pct: 18, cumPct: 18 },
+            { icon: "🫥", name: "NPC da Vida", range: "21-40", pct: 30, cumPct: 48 },
+            { icon: "🇵🇹", name: "Homem Médio", range: "41-60", pct: 30, cumPct: 78 },
+            { icon: "⚡", name: "A Virar Sigma", range: "61-80", pct: 17, cumPct: 95 },
+            { icon: "👑", name: "Lendário", range: "81-100", pct: 5, cumPct: 100 }
+        ];
         html += `<div class="result-card">
             <h3>📊 Todas as Categorias</h3>
-            <ul>
-                <li><span>💀</span> <strong>Modo Sobrevivência</strong> (0-20) — ~${formatNumber(Math.round(t * 0.18))} homens</li>
-                <li><span>🫥</span> <strong>NPC da Vida</strong> (21-40) — ~${formatNumber(Math.round(t * 0.30))} homens</li>
-                <li><span>🇵🇹</span> <strong>Homem Médio</strong> (41-60) — ~${formatNumber(Math.round(t * 0.30))} homens</li>
-                <li><span>⚡</span> <strong>A Virar Sigma</strong> (61-80) — ~${formatNumber(Math.round(t * 0.17))} homens</li>
-                <li><span>👑</span> <strong>Lendário</strong> (81-100) — ~${formatNumber(Math.round(t * 0.05))} homens</li>
-            </ul>
-        </div>`;
+            <ul>`;
+        tiers.forEach(tr => {
+            const isActive = tier.name === tr.name;
+            const count = Math.round(t * tr.pct / 100);
+            const topPct = 100 - tr.cumPct + tr.pct;
+            html += `<li class="${isActive ? 'tier-active' : ''}"><span>${tr.icon}</span> <strong>${tr.name}</strong> (${tr.range}) — ~${formatNumber(count)} homens — top ${topPct}%${isActive ? ' ← TU' : ''}</li>`;
+        });
+        html += `</ul></div>`;
     }
 
     $("#resultsContent").innerHTML = html;
