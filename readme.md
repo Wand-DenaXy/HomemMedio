@@ -46,9 +46,3 @@ Cada modo tem 5 níveis progressivos com descrições e estimativas populacionai
 - **HTML5** + **CSS3** + **Vanilla JavaScript**
 - Sem frameworks
 - Hosted em XAMPP
-
-## Filosofia
-
-> O homem médio é bastante mediano — não lê, treina pouco, sem disciplina, vive em piloto automático.
-
-Mas quem tem disciplina — lê 10+ livros, treina regularmente, faz 10+ barras, tem objetivos claros — já está **acima de 80-90%** dos homens.
