@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homem Médio de Portugal</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Landing -->
+        <div id="landing" class="screen active">
+            <div class="landing-content">
+                <div class="logo-icon">🇵🇹</div>
+                <h1>Homem Médio<br><span>de Portugal</span></h1>
+                <p class="subtitle">Descobre onde te encaixas entre os 5 milhões de homens portugueses.</p>
+                <div class="mode-buttons">
+                    <button id="btnNormal" class="btn-primary btn-glow">🇵🇹 Modo Normal</button>
+                    <button id="btnCristao" class="btn-primary btn-glow btn-christian">✝️ Modo Cristão</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz -->
+        <div id="quiz" class="screen">
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <div class="question-counter">
+                <span id="currentQ">1</span> / <span id="totalQ">10</span>
+            </div>
+            <div id="questionContainer" class="question-container"></div>
+            <div class="quiz-nav">
+                <button id="btnPrev" class="btn-secondary" disabled>← Anterior</button>
+                <button id="btnNext" class="btn-primary">Próxima →</button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="screen">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <p class="loading-text">A analisar o teu perfil...</p>
+                <p class="loading-sub" id="loadingSub">Comparando com dados de Portugal</p>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="screen">
+            <div id="resultsContent"></div>
+            <button id="btnRestart" class="btn-secondary restart-btn">Fazer Novamente</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
